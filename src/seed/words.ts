@@ -20,11 +20,19 @@ export interface VerbEntry {
   forms: VerbForms;
 }
 
-// Grammar cards are production-first: the back never carries a long
-// explanation. Formula cards are two-line anchors; practice cards
-// (cloze/error/transform) carry the expected answer plus a short reason tag.
+// Grammar cards are production-first: practice cards (cloze/error/transform)
+// carry the expected answer plus a short reason tag. Formula cards teach: a
+// short rule, a plain-language explanation (EN), an anchor example, and 2-3
+// more worked examples with translations.
 export type GrammarForms =
-  | { kind: 'formula'; topic: string; rule: string; example: string }
+  | {
+      kind: 'formula';
+      topic: string;
+      rule: string;
+      explanation: string;
+      example: string;
+      examples: string[];
+    }
   | {
       kind: 'cloze' | 'error' | 'transform';
       topic: string;

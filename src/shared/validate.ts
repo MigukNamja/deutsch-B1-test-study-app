@@ -64,6 +64,12 @@ export function validateWords(entries: WordEntry[]): GateFinding[] {
         if (!f.rule?.trim() || !f.example?.trim()) {
           findings.push({ lemma: w.lemma, problem: 'formula grammar card missing rule or example' });
         }
+        if (!f.explanation?.trim()) {
+          findings.push({ lemma: w.lemma, problem: 'formula grammar card missing explanation' });
+        }
+        if (!Array.isArray(f.examples) || f.examples.length < 2 || f.examples.some((x) => !x?.trim())) {
+          findings.push({ lemma: w.lemma, problem: 'formula grammar card needs at least 2 non-empty examples' });
+        }
       } else {
         if (!f.answer?.trim()) {
           findings.push({ lemma: w.lemma, problem: 'grammar card missing answer' });

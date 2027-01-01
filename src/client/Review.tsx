@@ -108,7 +108,9 @@ type GrammarForms = {
   answer?: string;
   reason?: string;
   rule?: string;
+  explanation?: string;
   example?: string;
+  examples?: string[];
 };
 
 function Prompt({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-de' }) {
@@ -153,8 +155,12 @@ function Answer({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-d
         </p>
         {f && f.kind === 'formula' ? (
           <div className="answer-detail">
-            <p title="the rule">{f.rule}</p>
+            <p title="the rule"><b>{f.rule}</b></p>
+            {f.explanation && <p title="what this means">{f.explanation}</p>}
             <p title="example">{f.example}</p>
+            {f.examples?.map((ex) => (
+              <p key={ex} title="example">{ex}</p>
+            ))}
           </div>
         ) : (
           f && (
