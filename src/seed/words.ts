@@ -43,7 +43,15 @@ export interface GrammarEntry {
   forms: GrammarForms;
 }
 
-export type WordEntry = NounEntry | VerbEntry | GrammarEntry;
+// Translation-only card (adjectives, adverbs, particles): no morphology
+// demanded, just the gloss. Nouns and verbs stay 100%-complete via the gate.
+export interface PlainEntry {
+  lemma: string;
+  pos: 'plain';
+  translation: string;
+}
+
+export type WordEntry = NounEntry | VerbEntry | GrammarEntry | PlainEntry;
 
 const p = (
   a: string, b: string, c: string, d: string, e: string, f: string,

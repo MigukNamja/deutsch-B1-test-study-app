@@ -18,6 +18,20 @@ Apache License 2.0 — see `LICENSE`.
   factual equivalents; where Wiktionary data informed a translation, the
   CC BY-SA attribution of that data applies to the translation text.
 
-If the production deck later ingests a larger Wiktionary-derived dataset
-automatically, this file must be extended with the specific extract source,
-retrieval date, and license URL per the CC BY-SA requirements.
+## Scaled ingest (CEFR-ordered deck)
+
+- **Headword selection and CEFR levels**: [ph98/german-cefr-wordlist](https://github.com/ph98/german-cefr-wordlist),
+  **MIT License** (retrieved 2027-01-01); includes data from
+  [FrequencyWords](https://github.com/hermitdave/FrequencyWords). Levels are
+  frequency-anchored estimates, not official CEFR assignments.
+- **German morphology** (articles, plurals, conjugation paradigms) and
+  **English translations**: [kaikki.org dewiktionary extract](https://kaikki.org/dewiktionary/rawdata.html),
+  file `raw-wiktextract-data.jsonl.gz`, retrieved 2027-01-01, derived from
+  the German Wiktionary and extracted with
+  [wiktextract](https://github.com/tatuylonen/wiktextract). Wiktionary content
+  is **CC BY-SA 3.0/4.0** (https://creativecommons.org/licenses/by-sa/3.0/);
+  the extract data inherits that license, so cards derived from it are
+  shared under the same terms.
+- The QA gate still enforces 100% article+plural for nouns and complete
+  paradigms for verbs; headwords the dump cannot satisfy are skipped and
+  reported, never filled in by hand.

@@ -54,6 +54,8 @@ export function validateWords(entries: WordEntry[]): GateFinding[] {
       if (!AUXILIARIES.has(f.auxiliary)) {
         findings.push({ lemma: w.lemma, problem: `verb has invalid auxiliary (got ${JSON.stringify(f.auxiliary)})` });
       }
+    } else if (w.pos === 'plain') {
+      // translation already required above; morphology not applicable
     } else if (w.pos === 'grammar') {
       const f = w.forms;
       if (!f) {
