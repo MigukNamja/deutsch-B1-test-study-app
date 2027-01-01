@@ -24,7 +24,7 @@ app.all('/trpc/*', (c) =>
 
 app.get('/health', (c) => c.json({ ok: true, db: dbPath }));
 
-const clientDir = join(root, '..', 'dist', 'client');
+const clientDir = join(root, '..', '..', 'dist', 'client');
 app.use('/*', serveStatic({ root: clientDir }));
 app.notFound((c) => c.text('client not built — run: npm run build', 404));
 

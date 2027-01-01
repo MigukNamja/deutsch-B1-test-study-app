@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "tsx watch server/index.ts",
+    "dev:server": "tsx watch src/server/index.ts",
     "dev:client": "vite",
     "build": "vite build",
-    "start": "npm run build && tsx server/index.ts",
-    "seed": "tsx server/seed.ts",
+    "start": "npm run build && tsx src/server/index.ts",
+    "seed": "tsx src/server/seed.ts",
     "db:generate": "drizzle-kit generate",
     "test": "node --import tsx --test test/*.test.ts"
   },

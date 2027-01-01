@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Rating, State } from 'ts-fsrs';
-import { openDb } from '../server/db.js';
-import * as schema from '../server/schema.js';
-import { seedDeck, summary, dueCards, gradeCard, nextDueAt } from '../server/deck.js';
-import { words } from '../seed/words.js';
+import { openDb } from '../src/server/db.js';
+import * as schema from '../src/server/schema.js';
+import { seedDeck, summary, dueCards, gradeCard, nextDueAt } from '../src/server/deck.js';
+import { words } from '../src/seed/words.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'de-learn-test-'));
 const dbPath = join(dir, 'test.sqlite');
