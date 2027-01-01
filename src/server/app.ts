@@ -1,5 +1,6 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import assert from 'node:assert/strict';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +22,9 @@ export interface AppOptions {
  * (routes, tRPC wire format, static serving) without listening on a port.
  */
 export function createApp(db: Db, opts: AppOptions = {}) {
+  assert(db !== null && typeof db === 'object', `createApp serves a database handle, got ${String(db)}`);
   const clientDir = opts.clientDir ?? join(root, '..', '..', 'dist', 'client');
+  assert(clientDir.length > 0, `createApp serves the client bundle from a non-empty directory, got ${JSON.stringify(clientDir)}`);
   const app = new Hono();
 
   app.all('/trpc/*', (c) =>

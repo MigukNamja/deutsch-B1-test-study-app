@@ -61,10 +61,6 @@ export interface PlainEntry {
 
 export type WordEntry = NounEntry | VerbEntry | GrammarEntry | PlainEntry;
 
-const p = (
-  a: string, b: string, c: string, d: string, e: string, f: string,
-): VerbForms['present'] => [a, b, c, d, e, f];
-
 export const words: WordEntry[] = [
   { lemma: 'Frage', pos: 'noun', translation: 'question', article: 'die', plural: 'die Fragen' },
   { lemma: 'Antwort', pos: 'noun', translation: 'answer', article: 'die', plural: 'die Antworten' },
@@ -95,82 +91,82 @@ export const words: WordEntry[] = [
 
   {
     lemma: 'sein', pos: 'verb', translation: 'to be',
-    forms: { present: p('bin', 'bist', 'ist', 'sind', 'seid', 'sind'), praeteritum: p('war', 'warst', 'war', 'waren', 'wart', 'waren'), participle: 'gewesen', auxiliary: 'sein' },
+    forms: { present: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'], praeteritum: ['war', 'warst', 'war', 'waren', 'wart', 'waren'], participle: 'gewesen', auxiliary: 'sein' },
   },
   {
     lemma: 'haben', pos: 'verb', translation: 'to have',
-    forms: { present: p('habe', 'hast', 'hat', 'haben', 'habt', 'haben'), praeteritum: p('hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten'), participle: 'gehabt', auxiliary: 'haben' },
+    forms: { present: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'], praeteritum: ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten'], participle: 'gehabt', auxiliary: 'haben' },
   },
   {
     lemma: 'werden', pos: 'verb', translation: 'to become',
-    forms: { present: p('werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'), praeteritum: p('wurde', 'wurdest', 'wurde', 'wurden', 'wurdet', 'wurden'), participle: 'geworden', auxiliary: 'sein' },
+    forms: { present: ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'], praeteritum: ['wurde', 'wurdest', 'wurde', 'wurden', 'wurdet', 'wurden'], participle: 'geworden', auxiliary: 'sein' },
   },
   {
     lemma: 'können', pos: 'verb', translation: 'can, to be able',
-    forms: { present: p('kann', 'kannst', 'kann', 'können', 'könnt', 'können'), praeteritum: p('konnte', 'konntest', 'konnte', 'konnten', 'konntet', 'konnten'), participle: 'gekonnt', auxiliary: 'haben' },
+    forms: { present: ['kann', 'kannst', 'kann', 'können', 'könnt', 'können'], praeteritum: ['konnte', 'konntest', 'konnte', 'konnten', 'konntet', 'konnten'], participle: 'gekonnt', auxiliary: 'haben' },
   },
   {
     lemma: 'müssen', pos: 'verb', translation: 'must, to have to',
-    forms: { present: p('muss', 'musst', 'muss', 'müssen', 'müsst', 'müssen'), praeteritum: p('musste', 'musstest', 'musste', 'mussten', 'musstet', 'mussten'), participle: 'gemusst', auxiliary: 'haben' },
+    forms: { present: ['muss', 'musst', 'muss', 'müssen', 'müsst', 'müssen'], praeteritum: ['musste', 'musstest', 'musste', 'mussten', 'musstet', 'mussten'], participle: 'gemusst', auxiliary: 'haben' },
   },
   {
     lemma: 'machen', pos: 'verb', translation: 'to do, to make',
-    forms: { present: p('mache', 'machst', 'macht', 'machen', 'macht', 'machen'), praeteritum: p('machte', 'machtest', 'machte', 'machten', 'machtet', 'machten'), participle: 'gemacht', auxiliary: 'haben' },
+    forms: { present: ['mache', 'machst', 'macht', 'machen', 'macht', 'machen'], praeteritum: ['machte', 'machtest', 'machte', 'machten', 'machtet', 'machten'], participle: 'gemacht', auxiliary: 'haben' },
   },
   {
     lemma: 'gehen', pos: 'verb', translation: 'to go',
-    forms: { present: p('gehe', 'gehst', 'geht', 'gehen', 'geht', 'gehen'), praeteritum: p('ging', 'gingst', 'ging', 'gingen', 'gingt', 'gingen'), participle: 'gegangen', auxiliary: 'sein' },
+    forms: { present: ['gehe', 'gehst', 'geht', 'gehen', 'geht', 'gehen'], praeteritum: ['ging', 'gingst', 'ging', 'gingen', 'gingt', 'gingen'], participle: 'gegangen', auxiliary: 'sein' },
   },
   {
     lemma: 'kommen', pos: 'verb', translation: 'to come',
-    forms: { present: p('komme', 'kommst', 'kommt', 'kommen', 'kommt', 'kommen'), praeteritum: p('kam', 'kamst', 'kam', 'kamen', 'kamt', 'kamen'), participle: 'gekommen', auxiliary: 'sein' },
+    forms: { present: ['komme', 'kommst', 'kommt', 'kommen', 'kommt', 'kommen'], praeteritum: ['kam', 'kamst', 'kam', 'kamen', 'kamt', 'kamen'], participle: 'gekommen', auxiliary: 'sein' },
   },
   {
     lemma: 'sehen', pos: 'verb', translation: 'to see',
-    forms: { present: p('sehe', 'siehst', 'sieht', 'sehen', 'seht', 'sehen'), praeteritum: p('sah', 'sahst', 'sah', 'sahen', 'saht', 'sahen'), participle: 'gesehen', auxiliary: 'haben' },
+    forms: { present: ['sehe', 'siehst', 'sieht', 'sehen', 'seht', 'sehen'], praeteritum: ['sah', 'sahst', 'sah', 'sahen', 'saht', 'sahen'], participle: 'gesehen', auxiliary: 'haben' },
   },
   {
     lemma: 'wissen', pos: 'verb', translation: 'to know (a fact)',
-    forms: { present: p('weiß', 'weißt', 'weiß', 'wissen', 'wisst', 'wissen'), praeteritum: p('wusste', 'wusstest', 'wusste', 'wussten', 'wusstet', 'wussten'), participle: 'gewusst', auxiliary: 'haben' },
+    forms: { present: ['weiß', 'weißt', 'weiß', 'wissen', 'wisst', 'wissen'], praeteritum: ['wusste', 'wusstest', 'wusste', 'wussten', 'wusstet', 'wussten'], participle: 'gewusst', auxiliary: 'haben' },
   },
   {
     lemma: 'denken', pos: 'verb', translation: 'to think',
-    forms: { present: p('denke', 'denkst', 'denkt', 'denken', 'denkt', 'denken'), praeteritum: p('dachte', 'dachtest', 'dachte', 'dachten', 'dachtet', 'dachten'), participle: 'gedacht', auxiliary: 'haben' },
+    forms: { present: ['denke', 'denkst', 'denkt', 'denken', 'denkt', 'denken'], praeteritum: ['dachte', 'dachtest', 'dachte', 'dachten', 'dachtet', 'dachten'], participle: 'gedacht', auxiliary: 'haben' },
   },
   {
     lemma: 'sprechen', pos: 'verb', translation: 'to speak',
-    forms: { present: p('spreche', 'sprichst', 'spricht', 'sprechen', 'sprecht', 'sprechen'), praeteritum: p('sprach', 'sprachst', 'sprach', 'sprachen', 'spracht', 'sprachen'), participle: 'gesprochen', auxiliary: 'haben' },
+    forms: { present: ['spreche', 'sprichst', 'spricht', 'sprechen', 'sprecht', 'sprechen'], praeteritum: ['sprach', 'sprachst', 'sprach', 'sprachen', 'spracht', 'sprachen'], participle: 'gesprochen', auxiliary: 'haben' },
   },
   {
     lemma: 'lernen', pos: 'verb', translation: 'to learn',
-    forms: { present: p('lerne', 'lernst', 'lernt', 'lernen', 'lernt', 'lernen'), praeteritum: p('lernte', 'lerntest', 'lernte', 'lernten', 'lerntet', 'lernten'), participle: 'gelernt', auxiliary: 'haben' },
+    forms: { present: ['lerne', 'lernst', 'lernt', 'lernen', 'lernt', 'lernen'], praeteritum: ['lernte', 'lerntest', 'lernte', 'lernten', 'lerntet', 'lernten'], participle: 'gelernt', auxiliary: 'haben' },
   },
   {
     lemma: 'brauchen', pos: 'verb', translation: 'to need',
-    forms: { present: p('brauche', 'brauchst', 'braucht', 'brauchen', 'braucht', 'brauchen'), praeteritum: p('brauchte', 'brauchtest', 'brauchte', 'brauchten', 'brauchtet', 'brauchten'), participle: 'gebraucht', auxiliary: 'haben' },
+    forms: { present: ['brauche', 'brauchst', 'braucht', 'brauchen', 'braucht', 'brauchen'], praeteritum: ['brauchte', 'brauchtest', 'brauchte', 'brauchten', 'brauchtet', 'brauchten'], participle: 'gebraucht', auxiliary: 'haben' },
   },
   {
     lemma: 'nehmen', pos: 'verb', translation: 'to take',
-    forms: { present: p('nehme', 'nimmst', 'nimmt', 'nehmen', 'nehmt', 'nehmen'), praeteritum: p('nahm', 'nahmst', 'nahm', 'nahmen', 'nahmt', 'nahmen'), participle: 'genommen', auxiliary: 'haben' },
+    forms: { present: ['nehme', 'nimmst', 'nimmt', 'nehmen', 'nehmt', 'nehmen'], praeteritum: ['nahm', 'nahmst', 'nahm', 'nahmen', 'nahmt', 'nahmen'], participle: 'genommen', auxiliary: 'haben' },
   },
   {
     lemma: 'geben', pos: 'verb', translation: 'to give',
-    forms: { present: p('gebe', 'gibst', 'gibt', 'geben', 'gebt', 'geben'), praeteritum: p('gab', 'gabst', 'gab', 'gaben', 'gabt', 'gaben'), participle: 'gegeben', auxiliary: 'haben' },
+    forms: { present: ['gebe', 'gibst', 'gibt', 'geben', 'gebt', 'geben'], praeteritum: ['gab', 'gabst', 'gab', 'gaben', 'gabt', 'gaben'], participle: 'gegeben', auxiliary: 'haben' },
   },
   {
     lemma: 'finden', pos: 'verb', translation: 'to find',
-    forms: { present: p('finde', 'findest', 'findet', 'finden', 'findet', 'finden'), praeteritum: p('fand', 'fandst', 'fand', 'fanden', 'fandet', 'fanden'), participle: 'gefunden', auxiliary: 'haben' },
+    forms: { present: ['finde', 'findest', 'findet', 'finden', 'findet', 'finden'], praeteritum: ['fand', 'fandst', 'fand', 'fanden', 'fandet', 'fanden'], participle: 'gefunden', auxiliary: 'haben' },
   },
   {
     lemma: 'bleiben', pos: 'verb', translation: 'to stay',
-    forms: { present: p('bleibe', 'bleibst', 'bleibt', 'bleiben', 'bleibt', 'bleiben'), praeteritum: p('blieb', 'bliebst', 'blieb', 'blieben', 'bliebt', 'blieben'), participle: 'geblieben', auxiliary: 'sein' },
+    forms: { present: ['bleibe', 'bleibst', 'bleibt', 'bleiben', 'bleibt', 'bleiben'], praeteritum: ['blieb', 'bliebst', 'blieb', 'blieben', 'bliebt', 'blieben'], participle: 'geblieben', auxiliary: 'sein' },
   },
   {
     lemma: 'arbeiten', pos: 'verb', translation: 'to work',
-    forms: { present: p('arbeite', 'arbeitest', 'arbeitet', 'arbeiten', 'arbeitet', 'arbeiten'), praeteritum: p('arbeitete', 'arbeitetest', 'arbeitete', 'arbeiteten', 'arbeitetet', 'arbeiteten'), participle: 'gearbeitet', auxiliary: 'haben' },
+    forms: { present: ['arbeite', 'arbeitest', 'arbeitet', 'arbeiten', 'arbeitet', 'arbeiten'], praeteritum: ['arbeitete', 'arbeitetest', 'arbeitete', 'arbeiteten', 'arbeitetet', 'arbeiteten'], participle: 'gearbeitet', auxiliary: 'haben' },
   },
   {
     lemma: 'fragen', pos: 'verb', translation: 'to ask',
-    forms: { present: p('frage', 'fragst', 'fragt', 'fragen', 'fragt', 'fragen'), praeteritum: p('fragte', 'fragtest', 'fragte', 'fragten', 'fragtet', 'fragten'), participle: 'gefragt', auxiliary: 'haben' },
+    forms: { present: ['frage', 'fragst', 'fragt', 'fragen', 'fragt', 'fragen'], praeteritum: ['fragte', 'fragtest', 'fragte', 'fragten', 'fragtet', 'fragten'], participle: 'gefragt', auxiliary: 'haben' },
   },
 ];
