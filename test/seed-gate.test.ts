@@ -65,6 +65,9 @@ test('grammar cards carry kind-specific content', () => {
   for (const g of grammar) {
     if (g.forms.kind === 'formula') {
       assert.ok(g.forms.rule.trim() && g.forms.example.trim(), `${g.lemma} rule+example`);
+      assert.ok(g.forms.explanation.trim().length > 40, `${g.lemma} explanation`);
+      assert.ok(g.forms.examples.length >= 2, `${g.lemma} examples`);
+      for (const ex of g.forms.examples) assert.ok(ex.trim().includes('('), `${g.lemma} example translation`);
     } else {
       assert.ok(g.forms.answer.trim(), `${g.lemma} answer`);
       assert.ok(g.forms.sentence.trim(), `${g.lemma} sentence`);

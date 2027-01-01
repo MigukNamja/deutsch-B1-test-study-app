@@ -159,6 +159,22 @@ export function seedDeck(db: Db, entries: WordEntry[], now: Date) {
     let wordId: number;
     if (existing) {
       wordId = existing.id;
+      // Grammar cards are curated seed content: re-sync translation/forms so
+      // deck improvements land in existing databases (FSRS progress untouched).
+      if (entry.pos === 'grammar') {
+        const forms = JSON.stringify(entry.forms);
+        const current = db
+          .select({ translation: schema.words.translation, forms: schema.words.forms })
+          .from(schema.words)
+          .where(eq(schema.words.id, existing.id))
+          .get();
+        if (current && (current.translation !== entry.translation || current.forms !== forms)) {
+          db.update(schema.words)
+            .set({ translation: entry.translation, forms })
+            .where(eq(schema.words.id, existing.id))
+            .run();
+        }
+      }
     } else {
       const inserted = db
         .insert(schema.words)
