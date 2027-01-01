@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Rating, State } from 'ts-fsrs';
 import { openDb } from '../src/server/db.js';
 import * as schema from '../src/server/schema.js';
-import { seedDeck, summary, dueCards, gradeCard, nextDueAt } from '../src/server/deck.js';
+import { seedDeck, summary, dueCards, gradeCard, nextDueAt, DAILY_NEW_LIMIT } from '../src/server/deck.js';
 import { words } from '../src/seed/words.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'de-learn-test-'));
@@ -28,10 +28,12 @@ test('seed creates words and fresh cards for the whole deck', () => {
   const s = summary(db, T0);
   assert.equal(s.total, words.length);
   assert.equal(s.fresh, words.length);
-  assert.equal(s.due, words.length, 'unlimited new: every fresh card is due');
+  const cap = Math.min(words.length, DAILY_NEW_LIMIT);
+  assert.equal(s.due, cap, 'new intake is capped per day');
 
   const due = dueCards(db, T0);
-  assert.equal(due.length, words.length);
+  assert.equal(due.length, cap);
+  assert.equal(dueCards(db, T0, words.length).length, words.length, 'explicit limit exposes the whole deck');
   assert.ok(due.every((d) => d.word.lemma));
 });
 

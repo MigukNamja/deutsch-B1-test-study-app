@@ -83,6 +83,9 @@ button.primary {
 .card.flipped { border-color: var(--accent); }
 
 .prompt-de { font-size: 2.2rem; font-weight: 700; }
+.prompt-sentence { font-size: 1.5rem; font-weight: 700; }
+.prompt-sub { display: block; font-size: 1rem; font-weight: 400; margin-top: 0.6rem; color: var(--muted); }
+.answer-key { font-weight: 700; }
 .prompt-en { font-size: 1.8rem; }
 
 .answer-main { font-size: 1.6rem; margin: 0 0 1rem; }

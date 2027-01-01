@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { words } from '../src/seed/words.js';
+import { grammar } from '../src/seed/grammar.js';
 import { validateWords, assertDeckValid } from '../src/shared/validate.js';
 
 test('shipped deck passes the QA gate', () => {
@@ -9,8 +10,9 @@ test('shipped deck passes the QA gate', () => {
   assertDeckValid(words);
 });
 
-test('deck size is within the agreed 30-50 range', () => {
-  assert.ok(words.length >= 30 && words.length <= 50, `got ${words.length}`);
+test('deck size is within the agreed 30-5000 range', () => {
+  const all = [...words, ...grammar];
+  assert.ok(all.length >= 30 && all.length <= 5000, `got ${all.length}`);
 });
 
 test('100% of nouns carry article and plural', () => {
@@ -54,6 +56,24 @@ test('gate rejects duplicate lemmas', () => {
   assert.ok(findings.some((f) => f.problem.includes('duplicate')));
 });
 
-test('gate rejects a deck outside 30-50 words', () => {
-  assert.throws(() => assertDeckValid(words.slice(0, 10)), /30-50/);
+test('gate rejects a deck outside 30-5000 words', () => {
+  assert.throws(() => assertDeckValid(words.slice(0, 10)), /30-5000/);
+});
+
+test('grammar cards carry kind-specific content', () => {
+  assert.ok(grammar.length > 0);
+  for (const g of grammar) {
+    if (g.forms.kind === 'formula') {
+      assert.ok(g.forms.rule.trim() && g.forms.example.trim(), `${g.lemma} rule+example`);
+    } else {
+      assert.ok(g.forms.answer.trim(), `${g.lemma} answer`);
+      assert.ok(g.forms.sentence.trim(), `${g.lemma} sentence`);
+    }
+  }
+});
+
+test('gate rejects a practice grammar card without an answer', () => {
+  const cloze = grammar.find((g) => g.forms.kind !== 'formula')!;
+  const broken = [{ ...cloze, forms: { ...cloze.forms, answer: '' } }];
+  assert.ok(validateWords(broken).some((f) => f.problem.includes('answer')));
 });

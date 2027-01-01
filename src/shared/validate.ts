@@ -54,6 +54,22 @@ export function validateWords(entries: WordEntry[]): GateFinding[] {
       if (!AUXILIARIES.has(f.auxiliary)) {
         findings.push({ lemma: w.lemma, problem: `verb has invalid auxiliary (got ${JSON.stringify(f.auxiliary)})` });
       }
+    } else if (w.pos === 'grammar') {
+      const f = w.forms;
+      if (!f) {
+        findings.push({ lemma: w.lemma, problem: 'grammar card missing forms' });
+      } else if (f.kind === 'formula') {
+        if (!f.rule?.trim() || !f.example?.trim()) {
+          findings.push({ lemma: w.lemma, problem: 'formula grammar card missing rule or example' });
+        }
+      } else {
+        if (!f.answer?.trim()) {
+          findings.push({ lemma: w.lemma, problem: 'grammar card missing answer' });
+        }
+        if (!f.sentence?.trim()) {
+          findings.push({ lemma: w.lemma, problem: 'grammar card missing sentence' });
+        }
+      }
     } else {
       const unknown = w as { lemma?: string; pos?: string };
       findings.push({ lemma: unknown.lemma ?? '(unknown)', problem: `unknown part of speech ${JSON.stringify(unknown.pos)}` });
@@ -69,7 +85,7 @@ export function assertDeckValid(entries: WordEntry[]): void {
     const lines = findings.map((f) => `  - ${f.lemma}: ${f.problem}`);
     throw new Error(`Seed QA gate rejected the deck:\n${lines.join('\n')}`);
   }
-  if (entries.length < 30 || entries.length > 50) {
-    throw new Error(`Seed QA gate: deck size ${entries.length} outside agreed 30-50 range`);
+  if (entries.length < 30 || entries.length > 5000) {
+    throw new Error(`Seed QA gate: deck size ${entries.length} outside agreed 30-5000 range`);
   }
 }

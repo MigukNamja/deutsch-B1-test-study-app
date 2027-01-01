@@ -20,7 +20,30 @@ export interface VerbEntry {
   forms: VerbForms;
 }
 
-export type WordEntry = NounEntry | VerbEntry;
+// Grammar cards are production-first: the back never carries a long
+// explanation. Formula cards are two-line anchors; practice cards
+// (cloze/error/transform) carry the expected answer plus a short reason tag.
+export type GrammarForms =
+  | { kind: 'formula'; topic: string; rule: string; example: string }
+  | {
+      kind: 'cloze' | 'error' | 'transform';
+      topic: string;
+      prompt?: string;
+      sentence: string;
+      cue?: string;
+      target?: string;
+      answer: string;
+      reason?: string;
+    };
+
+export interface GrammarEntry {
+  lemma: string;
+  pos: 'grammar';
+  translation: string;
+  forms: GrammarForms;
+}
+
+export type WordEntry = NounEntry | VerbEntry | GrammarEntry;
 
 const p = (
   a: string, b: string, c: string, d: string, e: string, f: string,

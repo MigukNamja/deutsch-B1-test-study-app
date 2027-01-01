@@ -98,8 +98,41 @@ export function Review({ onDone }: { onDone: () => void }) {
   );
 }
 
+type GrammarForms = {
+  kind: 'formula' | 'cloze' | 'error' | 'transform';
+  topic: string;
+  prompt?: string;
+  sentence?: string;
+  cue?: string;
+  target?: string;
+  answer?: string;
+  reason?: string;
+  rule?: string;
+  example?: string;
+};
+
 function Prompt({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-de' }) {
   const w = card.word;
+  if (w.pos === 'grammar') {
+    const f = w.forms ? (JSON.parse(w.forms) as GrammarForms) : null;
+    if (!f || f.kind === 'formula')
+      return (
+        <span className="prompt-de">
+          {w.lemma}
+          <span className="prompt-sub" title="recall the rule, then flip">
+            Formel + Beispiel (recall, then flip)
+          </span>
+        </span>
+      );
+    const sub =
+      f.kind === 'cloze' ? f.cue ?? '' : f.kind === 'error' ? 'Finde den Fehler (find the mistake)' : `→ ${f.target}`;
+    return (
+      <span className="prompt-sentence">
+        {f.sentence}
+        <span className="prompt-sub">{sub}</span>
+      </span>
+    );
+  }
   if (direction === 'de-en') {
     const de = w.pos === 'noun' ? `${w.article} ${w.lemma}` : w.lemma;
     return <span className="prompt-de">{de}</span>;
@@ -111,6 +144,31 @@ function Answer({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-d
   const w = card.word;
   const german = w.pos === 'noun' ? `${w.article} ${w.lemma}` : w.lemma;
   const forms = w.forms ? JSON.parse(w.forms) : null;
+  if (w.pos === 'grammar') {
+    const f = forms as GrammarForms | null;
+    return (
+      <div className="answer">
+        <p className="answer-main">
+          <b>{w.lemma}</b> <span className="muted">({f?.kind})</span>
+        </p>
+        {f && f.kind === 'formula' ? (
+          <div className="answer-detail">
+            <p title="the rule">{f.rule}</p>
+            <p title="example">{f.example}</p>
+          </div>
+        ) : (
+          f && (
+            <div className="answer-detail">
+              <p className="answer-key" title="the expected answer">
+                {f.answer}
+              </p>
+              {f.reason && <p title="why">{f.reason}</p>}
+            </div>
+          )
+        )}
+      </div>
+    );
+  }
   return (
     <div className="answer">
       <p className="answer-main">

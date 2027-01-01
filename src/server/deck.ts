@@ -8,7 +8,12 @@ import { assertDeckValid } from '../shared/validate.js';
 
 type Db = BetterSQLite3Database<typeof schema>;
 
-export const fsrs = new FSRS({ enable_fuzz: false });
+// Retention target and daily new-card cap are config, not code: the
+// workload simulation (scripts/simulate-load.mjs) showed 0.9 + 12-15/day
+// peaks ~124 then decays to ~50; 0.95 holds 100-200/day through month six.
+const RETENTION = Number(process.env.FSRS_RETENTION ?? '0.95');
+export const fsrs = new FSRS({ enable_fuzz: false, request_retention: RETENTION });
+export const DAILY_NEW_LIMIT = Number(process.env.DAILY_NEW_LIMIT ?? '15');
 
 const stateName = (s: State): string => State[s];
 
@@ -41,14 +46,15 @@ export function summary(db: Db, now: Date): DeckSummary {
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const all = db.select({ state: schema.cards.state, due: schema.cards.due }).from(schema.cards).all();
   const counts = { fresh: 0, Learning: 0, Relearning: 0, Review: 0 };
-  let due = 0;
+  let dueRecycled = 0;
   for (const c of all) {
     if (c.state === 'New') counts.fresh++;
     else if (c.state === 'Learning') counts.Learning++;
     else if (c.state === 'Relearning') counts.Relearning++;
     else counts.Review++;
-    if (c.state === 'New' || c.due <= nowMs) due++;
+    if (c.state !== 'New' && c.due <= nowMs) dueRecycled++;
   }
+  const due = dueRecycled + Math.min(counts.fresh, DAILY_NEW_LIMIT);
   const reviewsToday = db
     .select({ id: schema.reviewLog.id })
     .from(schema.reviewLog)
@@ -69,18 +75,26 @@ const dueOrder = sql`case
   when ${schema.cards.state} = 'Review' then 1
   else 2 end`;
 
-export function dueCards(db: Db, now: Date) {
+// Grammar cards get first claim on the daily new-card cap so the user's
+// weakest area is drilled while the deck is still young.
+const grammarFirst = sql`case when ${schema.words.pos} = 'grammar' then 0 else 1 end`;
+
+export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT) {
   const nowMs = now.getTime();
-  return db
-    .select({
-      card: schema.cards,
-      word: schema.words,
-    })
+  const select = db
+    .select({ card: schema.cards, word: schema.words })
     .from(schema.cards)
-    .innerJoin(schema.words, eq(schema.cards.wordId, schema.words.id))
-    .where(sql`(${schema.cards.state} = 'New' OR ${schema.cards.due} <= ${nowMs})`)
+    .innerJoin(schema.words, eq(schema.cards.wordId, schema.words.id));
+  const recycled = select
+    .where(sql`(${schema.cards.state} <> 'New' AND ${schema.cards.due} <= ${nowMs})`)
     .orderBy(dueOrder, schema.cards.due)
     .all();
+  const fresh = select
+    .where(sql`${schema.cards.state} = 'New'`)
+    .orderBy(grammarFirst, schema.words.id)
+    .limit(newLimit)
+    .all();
+  return [...recycled, ...fresh];
 }
 
 export function nextDueAt(db: Db, now: Date): number | null {
@@ -154,7 +168,7 @@ export function seedDeck(db: Db, entries: WordEntry[], now: Date) {
           translation: entry.translation,
           article: entry.pos === 'noun' ? entry.article : null,
           plural: entry.pos === 'noun' ? entry.plural : null,
-          forms: entry.pos === 'verb' ? JSON.stringify(entry.forms) : null,
+          forms: entry.pos === 'verb' || entry.pos === 'grammar' ? JSON.stringify(entry.forms) : null,
         })
         .returning({ id: schema.words.id })
         .get();
