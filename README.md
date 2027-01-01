@@ -13,7 +13,7 @@ during a 5–7 day dogfood before production design begins.
 - **Storage**: SQLite via better-sqlite3 + Drizzle ORM (`data/deck.sqlite`, WAL mode)
 - **Content**: 46 hand-picked high-frequency B1 core words. 100% of nouns carry
   article + plural; 100% of verbs carry present + Präteritum + Partizip II +
-  auxiliary. A QA gate (`shared/validate.ts`) rejects any deck violating this —
+  auxiliary. A QA gate (`src/shared/validate.ts`) rejects any deck violating this —
   enforced by `npm test` and by the seed script itself.
 
 ## Review model
@@ -71,7 +71,7 @@ It opens a fresh ssh session to the VM using Colima's own ssh config
 4321 forward uses) with `ControlPath=none` and a `-L 3000:<container-ip>:3000`
 forward, printing `OK` only once the Mac can fetch `/health`. Note the app
 server must be running in the container (`npm start` in the repo, or the
-agent's `PORT=3000 nohup npx tsx server/index.ts &`) — a stopped server
+agent's `PORT=3000 nohup npx tsx src/server/index.ts &`) — a stopped server
 makes the tunnel fail with "connect failed: Connection refused".
 Then in the Preview tab click **"The tunnel is open — show it here"**.
 The tunnel process persists until the Mac sleeps or you `pkill` the line
@@ -88,4 +88,4 @@ the script prints.
 Tracer bullet — dogfooding phase. The unknowns inventory (port/cert path,
 ts-fsrs tuning, backup rhythm, content-pipeline scaling, review-UX gaps) is
 written after the dogfood week and feeds the production design session.
-See `ATTRIBUTIONS.md` for content licensing.
+See `docs/ATTRIBUTIONS.md` for content licensing.

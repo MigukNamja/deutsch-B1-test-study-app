@@ -14,8 +14,8 @@ export function openDb(path: string) {
   client.pragma('journal_mode = WAL');
   client.pragma('foreign_keys = ON');
   const db = drizzle(client, { schema });
-  migrate(db, { migrationsFolder: join(root, '..', 'drizzle') });
+  migrate(db, { migrationsFolder: join(root, '..', '..', 'drizzle') });
   return { db, client };
 }
 
-export const DEFAULT_DB_PATH = join(root, '..', 'data', 'deck.sqlite');
+export const DEFAULT_DB_PATH = join(root, '..', '..', 'data', 'deck.sqlite');

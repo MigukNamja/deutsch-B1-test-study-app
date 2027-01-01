@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { words } from '../seed/words.js';
-import { validateWords, assertDeckValid } from '../shared/validate.js';
+import { words } from '../src/seed/words.js';
+import { validateWords, assertDeckValid } from '../src/shared/validate.js';
 
 test('shipped deck passes the QA gate', () => {
   const findings = validateWords(words);

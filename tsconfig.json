@@ -13,5 +13,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["server", "client", "seed", "shared", "test", "vite.config.ts", "drizzle.config.ts"]
+  "include": ["src", "test", "vite.config.ts", "drizzle.config.ts"]
 }
