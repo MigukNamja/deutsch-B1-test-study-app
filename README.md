@@ -66,10 +66,16 @@ machine. On the Mac, run the self-verifying script:
 bash ~/.cezar/repos/deutsch-B1-test-study-app/.scratch/tunnel-up.sh
 ```
 
-It tries a `docker run` socat forwarder on the Colima VM first and falls back
-to `colima ssh -N -L 3000:<container-ip>:3000`, printing `OK` only once the
-Mac can fetch `/health`. Then in the Preview tab click **"The tunnel is open —
-show it here"**. Stop a forwarder with `docker rm -f delearn-fwd`.
+It opens a fresh ssh session to the VM using Colima's own ssh config
+(`~/.colima/_lima/colima/ssh.config`, the same endpoint the cockpit's
+4321 forward uses) with `ControlPath=none` and a `-L 3000:<container-ip>:3000`
+forward, printing `OK` only once the Mac can fetch `/health`. Note the app
+server must be running in the container (`npm start` in the repo, or the
+agent's `PORT=3000 nohup npx tsx server/index.ts &`) — a stopped server
+makes the tunnel fail with "connect failed: Connection refused".
+Then in the Preview tab click **"The tunnel is open — show it here"**.
+The tunnel process persists until the Mac sleeps or you `pkill` the line
+the script prints.
 
 - Database: `data/deck.sqlite` (gitignored). Back it up by copying the file
   (WAL: copy `.sqlite`, `.sqlite-wal`, `.sqlite-shm` together, or checkpoint first).
