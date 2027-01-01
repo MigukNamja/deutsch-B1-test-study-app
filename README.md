@@ -56,6 +56,21 @@ The compiled `build/Release/better_sqlite3.node` lives in `node_modules`
 
 ## Operations
 
+### Reaching the app from the Mac browser
+
+The app listens inside the agent's container. On a hosted Cezar cockpit the
+Preview tab refuses `localhost` addresses until the port is forwarded to your
+machine. On the Mac, run the self-verifying script:
+
+```bash
+bash ~/.cezar/repos/deutsch-B1-test-study-app/.scratch/tunnel-up.sh
+```
+
+It tries a `docker run` socat forwarder on the Colima VM first and falls back
+to `colima ssh -N -L 3000:<container-ip>:3000`, printing `OK` only once the
+Mac can fetch `/health`. Then in the Preview tab click **"The tunnel is open —
+show it here"**. Stop a forwarder with `docker rm -f delearn-fwd`.
+
 - Database: `data/deck.sqlite` (gitignored). Back it up by copying the file
   (WAL: copy `.sqlite`, `.sqlite-wal`, `.sqlite-shm` together, or checkpoint first).
 - Restart survival is covered by the test suite.
