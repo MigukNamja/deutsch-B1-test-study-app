@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Rating, State } from 'ts-fsrs';
 import { openDb } from '../src/server/db.js';
-import * as schema from '../src/server/schema.js';
 import { seedDeck, summary, dueCards, gradeCard, nextDueAt, DAILY_NEW_LIMIT } from '../src/server/deck.js';
 import { words } from '../src/seed/words.js';
 
@@ -70,20 +69,35 @@ test('grading through learning steps reaches review state', () => {
 });
 
 test('a card in review is not due before its due date', () => {
-  const all = db.select().from(schema.cards).all();
-  const reviewed = all.find((c) => c.state === State[State.Review]);
-  assert.ok(reviewed, 'at least one card reached review');
-  const notYet = new Date(reviewed!.due - 1000);
-  assert.ok(!dueCards(db, notYet).some((d) => d.card.id === reviewed!.id), 'future card not due');
+  // Drive a card to review through gradeCard itself and keep the due date it
+  // hands back — no direct storage reads.
+  const card = dueCards(db, T0)[0];
+  assert.ok(card, 'a fresh card is due at the start');
+  let result = gradeCard(db, card.card.id, Rating.Good, T0);
+  let now = new Date(T0.getTime() + 90_000);
+  for (let i = 0; i < 12 && result.state !== State[State.Review]; i++) {
+    result = gradeCard(db, card.card.id, Rating.Good, now);
+    now = new Date(result.due.getTime() + 60_000);
+  }
+  assert.equal(result.state, State[State.Review], 'card graduates to review');
+
+  const notYet = new Date(result.due.getTime() - 1000);
+  assert.ok(!dueCards(db, notYet).some((d) => d.card.id === card.card.id), 'future card not due');
   const next = nextDueAt(db, T0);
   assert.ok(next !== null && next > T0.getTime());
 });
 
 test('review log records every grade', () => {
-  const logs = db.select().from(schema.reviewLog).all();
-  assert.ok(logs.length >= 3, `expected >=3 log rows, got ${logs.length}`);
-  assert.ok(logs.every((l) => l.rating >= 1 && l.rating <= 4));
-  assert.ok(logs.every((l) => l.dueAfter >= l.reviewedAt));
+  // The log is checked through what grading hands back and through summary(),
+  // the code's own read interface — not by reading the log table directly.
+  const before = summary(db, T0).reviewsToday;
+  const card = dueCards(db, T0)[0];
+  assert.ok(card, 'a card is due to grade');
+  const result = gradeCard(db, card.card.id, Rating.Good, T0);
+  assert.equal(summary(db, T0).reviewsToday, before + 1, 'every grade lands one row in the review log');
+  assert.ok(result.log, 'grading hands back the log entry it recorded');
+  assert.ok(result.log.rating >= 1 && result.log.rating <= 4, `the logged rating is a grade, got ${result.log.rating}`);
+  assert.ok(result.log.due.getTime() >= result.log.review.getTime(), 'the logged due is at or after the review');
 });
 
 test('grading an unknown card throws', () => {
