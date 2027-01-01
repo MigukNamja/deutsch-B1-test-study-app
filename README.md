@@ -1,2 +1,2 @@
-# Deutsch-B1-test-study-app
-Deutsch-B1-test-study-app
+# deutsch-B1-test-study-app
+deutsch-B1-test-study-app
