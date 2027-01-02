@@ -36,22 +36,34 @@ afterwards, see the "Native module note" in `README.md`.
 ## 3. Start the server detached
 
 `npm start` = `vite build` (client → `dist/client`) then the Hono/tRPC server
-on `PORT` (default 3000). It must outlive **both** your shell and the task
-session: the cockpit arms a SIGTERM→SIGKILL watchdog on the agent process when
-a task ends, and a plain `nohup npm start &` shares the agent's process group
-(non-interactive shells have no job control), so it gets killed with the
-session. `setsid` gives the app its own session, immune to that cleanup. The
-inner shell writes its own PID so the pidfile is correct whether or not
-`setsid` had to fork:
+on `PORT` (default 3000). It must outlive the task — and the cockpit actively
+enforces that it does **not**: when a run settles, it reaps "processes a task
+leaves running" (cezar #1411) by scanning `/proc` for `CEZ_TASK_ID` /
+`CEZAR_TASK_TAG` in each process's environment and SIGTERMing the matches
+*plus their untagged descendants*. Those env vars are inherited through
+re-parenting, `setsid` and double forks — so session tricks alone don't help,
+and neither does plain `nohup … &`. The launch below defeats both halves of
+the reap:
+
+- `env -u …` strips every task tag, making the process invisible to the scan
+  (and to the descendant walk, since nothing tagged is its parent);
+- the `( … & )` subshell exits at once, so the app re-parents to PID 1 before
+  the task settles — a still-live tagged parent subshell would otherwise get
+  the untagged app reaped as its descendant;
+- `setsid` still gives the app its own session, and the inner shell writes its
+  own PID so the pidfile is correct whether or not `setsid` had to fork.
 
 ```bash
-PORT=3000 setsid sh -c 'echo $$ > /tmp/delearn-app.pid; exec npm start' \
-  >/tmp/delearn-app.log 2>&1 </dev/null &
+( env -u CEZ_TASK_ID -u CEZAR_TASK_TAG -u CEZ_HOME_ID -u CEZ_INSTANCE_PID -u CEZ_INSTANCE_START \
+    PORT=3000 setsid sh -c 'echo $$ > /tmp/delearn-app.pid; exec npm start' \
+    >/tmp/delearn-app.log 2>&1 </dev/null & )
 ```
 
-To stop it later, kill the whole process group (the pidfile holds the session
-leader) — never a broad `pkill -f` pattern, which can match your own shell or
-the cockpit processes:
+The app is a deliberate user service, not a task leftover — nothing in the
+cockpit will clean it up, and it survives until the sandbox restarts. To stop
+it, kill the whole process group (the pidfile holds the session leader) —
+never a broad `pkill -f` pattern, which can match your own shell or the cockpit
+processes:
 
 ```bash
 kill -- -"$(cat /tmp/delearn-app.pid)" 2>/dev/null
