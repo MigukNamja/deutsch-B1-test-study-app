@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AddressInfo } from 'node:net';
-import { serve } from '@hono/node-server';
 import { createTRPCProxyClient, httpBatchLink, TRPCClientError } from '@trpc/client';
 import { openDb } from '../src/server/db.js';
 import { createApp } from '../src/server/app.js';
@@ -12,10 +10,12 @@ import { seedDeck, DAILY_NEW_LIMIT } from '../src/server/deck.js';
 import { words } from '../src/seed/words.js';
 import type { AppRouter } from '../src/server/router.js';
 
-// End-to-end coverage of the HTTP surface: real Hono server, real tRPC wire
+// End-to-end coverage of the HTTP surface: real Hono dispatch, real tRPC wire
 // format (httpBatchLink, the same link the browser client uses), static
-// bundle serving. The unit tests cover deck.ts directly; these cover the
-// route wiring between browser and deck.
+// bundle serving. Requests go through app.fetch in-process — createApp exists
+// for exactly this (see its docstring), so no TCP listener is needed. The
+// unit tests cover deck.ts directly; these cover the route wiring between
+// browser and deck.
 
 const dir = mkdtempSync(join(tmpdir(), 'de-http-test-'));
 const clientDir = join(dir, 'client');
@@ -25,16 +25,19 @@ writeFileSync(join(clientDir, 'app.js'), 'console.log(1)');
 
 const { db, client } = openDb(join(dir, 'test.sqlite'));
 const app = createApp(db, { clientDir, dbPath: join(dir, 'test.sqlite') });
-const server = serve({ fetch: app.fetch, port: 0 });
-const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-// the same link the browser client mounts in src/client/main.tsx
+// The same link the browser client mounts in src/client/main.tsx; its fetch
+// is answered by the app itself instead of the network.
 const trpc = createTRPCProxyClient<AppRouter>({
-  links: [httpBatchLink({ url: `${base}/trpc` })],
+  links: [
+    httpBatchLink({
+      url: 'http://localhost/trpc',
+      fetch: async (url, init) => app.fetch(new Request(url, init)),
+    }),
+  ],
 });
 
 after(() => {
-  server.close();
   try { client.close(); } catch { /* closed already */ }
   rmSync(dir, { recursive: true, force: true });
 });
@@ -44,7 +47,7 @@ before(() => {
 });
 
 test('health endpoint reports ok', async () => {
-  const res = await fetch(`${base}/health`);
+  const res = await app.request('/health');
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
@@ -71,7 +74,9 @@ test('grade mutation round-trips and moves the card out of New', async () => {
   const card = due.cards[0];
   const result = await trpc.grade.mutate({ cardId: card.card.id, rating: 'Easy' });
   assert.notEqual(result.state, 'New');
-  assert.ok(result.due instanceof Date || typeof result.due === 'string');
+  // tRPC serialises outputs as JSON, so Date fields arrive as ISO strings.
+  assert(typeof result.due === 'string', `due over the wire is an ISO string, got ${typeof result.due}`);
+  assert(!Number.isNaN(Date.parse(result.due)), `due "${result.due}" is not a parseable date`);
   const summary = await trpc.summary.query();
   assert.equal(summary.reviewsToday, 1);
 });
@@ -79,7 +84,10 @@ test('grade mutation round-trips and moves the card out of New', async () => {
 test('grading an unknown card fails with a client error', async () => {
   await assert.rejects(
     trpc.grade.mutate({ cardId: 999_999, rating: 'Good' }),
-    (err: unknown) => err instanceof TRPCClientError && /not found/.test(err.message),
+    (err: unknown) => {
+      assert(err instanceof TRPCClientError, `expected a tRPC client error, got ${String(err)}`);
+      return /not found/.test(err.message);
+    },
   );
 });
 
@@ -91,13 +99,13 @@ test('invalid rating is rejected by input validation', async () => {
 });
 
 test('static client bundle is served, unknown paths 404', async () => {
-  const index = await fetch(`${base}/`);
+  const index = await app.request('/');
   assert.equal(index.status, 200);
   assert.match(await index.text(), /deck/);
 
-  const asset = await fetch(`${base}/app.js`);
+  const asset = await app.request('/app.js');
   assert.equal(asset.status, 200);
 
-  const missing = await fetch(`${base}/nope.js`);
+  const missing = await app.request('/nope.js');
   assert.equal(missing.status, 404);
 });

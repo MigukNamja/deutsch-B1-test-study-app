@@ -1,4 +1,5 @@
 import { eq, and, ne, lte, sql } from 'drizzle-orm';
+import assert from 'node:assert/strict';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { FSRS, State, createEmptyCard } from 'ts-fsrs';
 import type { CardInput, Grade } from 'ts-fsrs';
@@ -15,10 +16,16 @@ const RETENTION = Number(process.env.FSRS_RETENTION ?? '0.95');
 export const fsrs = new FSRS({ enable_fuzz: false, request_retention: RETENTION });
 export const DAILY_NEW_LIMIT = Number(process.env.DAILY_NEW_LIMIT ?? '15');
 
-const stateName = (s: State): string => State[s];
+function stateName(s: State): string {
+  assert(Number.isInteger(s), `stateName maps a state number, got ${String(s)}`);
+  const name = State[s];
+  assert(name !== undefined && name.length > 0, `state ${String(s)} names a known FSRS state`);
+  return name;
+}
 
 export function toCardInput(row: schema.Card): CardInput {
-  return {
+  assert(row !== null && typeof row === 'object', `toCardInput needs a card row, got ${String(row)}`);
+  const input: CardInput = {
     state: row.state as CardInput['state'],
     due: new Date(row.due),
     stability: row.stability,
@@ -30,6 +37,9 @@ export function toCardInput(row: schema.Card): CardInput {
     lapses: row.lapses,
     last_review: row.lastReview ? new Date(row.lastReview) : undefined,
   };
+  const carriedDue = new Date(input.due).getTime();
+  assert(carriedDue === row.due, `toCardInput carries the row's due instant ${row.due} into FSRS, got ${carriedDue}`);
+  return input;
 }
 
 export interface DeckSummary {
@@ -42,6 +52,7 @@ export interface DeckSummary {
 }
 
 export function summary(db: Db, now: Date): DeckSummary {
+  assert(now instanceof Date && !Number.isNaN(now.getTime()), `summary counts the deck at a real moment, got ${String(now)}`);
   const nowMs = now.getTime();
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const all = db.select({ state: schema.cards.state, due: schema.cards.due }).from(schema.cards).all();
@@ -60,7 +71,7 @@ export function summary(db: Db, now: Date): DeckSummary {
     .from(schema.reviewLog)
     .where(sql`${schema.reviewLog.reviewedAt} >= ${dayStart}`)
     .all().length;
-  return {
+  const result: DeckSummary = {
     total: all.length,
     due,
     fresh: counts.fresh,
@@ -68,6 +79,11 @@ export function summary(db: Db, now: Date): DeckSummary {
     review: counts.Review,
     reviewsToday,
   };
+  assert(
+    result.fresh + result.learning + result.review === result.total && result.due >= 0,
+    `every card is counted exactly once and nothing is due negative: ${JSON.stringify(result)}`,
+  );
+  return result;
 }
 
 const dueOrder = sql`case
@@ -80,6 +96,7 @@ const dueOrder = sql`case
 const grammarFirst = sql`case when ${schema.words.pos} = 'grammar' then 0 else 1 end`;
 
 export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT) {
+  assert(now instanceof Date && !Number.isNaN(now.getTime()), `dueCards asks at a real moment, got ${String(now)}`);
   const nowMs = now.getTime();
   const select = db
     .select({ card: schema.cards, word: schema.words })
@@ -94,20 +111,26 @@ export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT) 
     .orderBy(grammarFirst, schema.words.id)
     .limit(newLimit)
     .all();
+  assert(fresh.length <= newLimit, `the fresh pick respects the daily new-card cap: ${fresh.length} of ${newLimit}`);
   return [...recycled, ...fresh];
 }
 
 export function nextDueAt(db: Db, now: Date): number | null {
+  assert(now instanceof Date && !Number.isNaN(now.getTime()), `nextDueAt looks forward from a real moment, got ${String(now)}`);
   const row = db
     .select({ due: schema.cards.due })
     .from(schema.cards)
     .where(and(ne(schema.cards.state, 'New'), sql`${schema.cards.due} > ${now.getTime()}`))
     .orderBy(schema.cards.due)
     .get();
-  return row?.due ?? null;
+  if (!row) return null;
+  assert(row.due > now.getTime(), `the next due ${row.due} lies after now ${now.getTime()}`);
+  return row.due;
 }
 
 export function gradeCard(db: Db, cardId: number, rating: Grade, now: Date) {
+  assert(Number.isInteger(cardId) && cardId > 0, `gradeCard grades a stored card, got id ${String(cardId)}`);
+  assert(now instanceof Date && !Number.isNaN(now.getTime()), `gradeCard grades at a real moment, got ${String(now)}`);
   const row = db
     .select({ card: schema.cards })
     .from(schema.cards)
@@ -116,11 +139,13 @@ export function gradeCard(db: Db, cardId: number, rating: Grade, now: Date) {
   if (!row) throw new Error(`card ${cardId} not found`);
 
   const { card: updated, log } = fsrs.next(toCardInput(row.card), now, rating);
+  const stateAfter = stateName(updated.state);
+  const dueMs = updated.due instanceof Date ? updated.due.getTime() : Number(updated.due);
 
   db.update(schema.cards)
     .set({
-      state: stateName(updated.state),
-      due: updated.due instanceof Date ? updated.due.getTime() : Number(updated.due),
+      state: stateAfter,
+      due: dueMs,
       stability: updated.stability,
       difficulty: updated.difficulty,
       learningSteps: updated.learning_steps,
@@ -138,83 +163,107 @@ export function gradeCard(db: Db, cardId: number, rating: Grade, now: Date) {
       cardId,
       rating,
       reviewedAt: now.getTime(),
-      stateAfter: stateName(updated.state),
-      dueAfter: updated.due instanceof Date ? updated.due.getTime() : Number(updated.due),
+      stateAfter,
+      dueAfter: dueMs,
     })
     .run();
 
-  return { state: stateName(updated.state), due: updated.due, log };
+  assert(dueMs >= now.getTime(), `grading card ${cardId} moves the due ${dueMs} to the review moment ${now.getTime()} or later`);
+  return { state: stateAfter, due: updated.due, log };
+}
+
+// Seeds one deck entry: reuses the stored word when it exists (re-syncing
+// curated grammar content so deck improvements land in old databases) and
+// inserts it otherwise. Returns the word id and whether it was new.
+function upsertWord(db: Db, entry: WordEntry): { wordId: number; added: boolean } {
+  assert(entry !== null && typeof entry === 'object' && !!entry.lemma, `upsertWord seeds a deck entry carrying a lemma, got ${JSON.stringify(entry)}`);
+  const existing = db
+    .select({ id: schema.words.id })
+    .from(schema.words)
+    .where(eq(schema.words.lemma, entry.lemma))
+    .get();
+  let wordId: number;
+  let added = false;
+  if (existing) {
+    wordId = existing.id;
+    // Grammar cards are curated seed content: re-sync translation/forms so
+    // deck improvements land in existing databases (FSRS progress untouched).
+    if (entry.pos === 'grammar') {
+      const forms = JSON.stringify(entry.forms);
+      const current = db
+        .select({ translation: schema.words.translation, forms: schema.words.forms })
+        .from(schema.words)
+        .where(eq(schema.words.id, existing.id))
+        .get();
+      if (current && (current.translation !== entry.translation || current.forms !== forms)) {
+        db.update(schema.words)
+          .set({ translation: entry.translation, forms })
+          .where(eq(schema.words.id, existing.id))
+          .run();
+      }
+    }
+  } else {
+    const inserted = db
+      .insert(schema.words)
+      .values({
+        lemma: entry.lemma,
+        pos: entry.pos,
+        translation: entry.translation,
+        article: entry.pos === 'noun' ? entry.article : null,
+        plural: entry.pos === 'noun' ? entry.plural : null,
+        forms: entry.pos === 'verb' || entry.pos === 'grammar' ? JSON.stringify(entry.forms) : null,
+      })
+      .returning({ id: schema.words.id })
+      .get();
+    wordId = inserted.id;
+    added = true;
+  }
+  assert(Number.isInteger(wordId) && wordId > 0, `upsertWord lands a stored word id for ${entry.lemma}, got ${String(wordId)}`);
+  return { wordId, added };
+}
+
+// Opens a fresh card for a word when none exists yet; returns whether it added one.
+function ensureCard(db: Db, wordId: number, now: Date): boolean {
+  assert(Number.isInteger(wordId) && wordId > 0, `ensureCard opens a card for stored word ${String(wordId)}, got ${String(wordId)}`);
+  const card = db
+    .select({ id: schema.cards.id })
+    .from(schema.cards)
+    .where(eq(schema.cards.wordId, wordId))
+    .get();
+  if (card) return false;
+  const empty = createEmptyCard(now);
+  assert(empty.due.getTime() >= now.getTime(), `a fresh card is due at or after its seeding moment ${now.getTime()}, got ${empty.due.getTime()}`);
+  db.insert(schema.cards)
+    .values({
+      wordId,
+      state: stateName(empty.state),
+      due: empty.due.getTime(),
+      stability: empty.stability,
+      difficulty: empty.difficulty,
+      learningSteps: empty.learning_steps,
+      elapsedDays: empty.elapsed_days,
+      scheduledDays: empty.scheduled_days,
+      reps: empty.reps,
+      lapses: empty.lapses,
+      lastReview: null,
+    })
+    .run();
+  return true;
 }
 
 export function seedDeck(db: Db, entries: WordEntry[], now: Date) {
+  assert(now instanceof Date && !Number.isNaN(now.getTime()), `seedDeck seeds at a real moment, got ${String(now)}`);
   assertDeckValid(entries);
   let wordsAdded = 0;
   let cardsAdded = 0;
   for (const entry of entries) {
-    const existing = db
-      .select({ id: schema.words.id })
-      .from(schema.words)
-      .where(eq(schema.words.lemma, entry.lemma))
-      .get();
-    let wordId: number;
-    if (existing) {
-      wordId = existing.id;
-      // Grammar cards are curated seed content: re-sync translation/forms so
-      // deck improvements land in existing databases (FSRS progress untouched).
-      if (entry.pos === 'grammar') {
-        const forms = JSON.stringify(entry.forms);
-        const current = db
-          .select({ translation: schema.words.translation, forms: schema.words.forms })
-          .from(schema.words)
-          .where(eq(schema.words.id, existing.id))
-          .get();
-        if (current && (current.translation !== entry.translation || current.forms !== forms)) {
-          db.update(schema.words)
-            .set({ translation: entry.translation, forms })
-            .where(eq(schema.words.id, existing.id))
-            .run();
-        }
-      }
-    } else {
-      const inserted = db
-        .insert(schema.words)
-        .values({
-          lemma: entry.lemma,
-          pos: entry.pos,
-          translation: entry.translation,
-          article: entry.pos === 'noun' ? entry.article : null,
-          plural: entry.pos === 'noun' ? entry.plural : null,
-          forms: entry.pos === 'verb' || entry.pos === 'grammar' ? JSON.stringify(entry.forms) : null,
-        })
-        .returning({ id: schema.words.id })
-        .get();
-      wordId = inserted.id;
-      wordsAdded++;
-    }
-    const card = db
-      .select({ id: schema.cards.id })
-      .from(schema.cards)
-      .where(eq(schema.cards.wordId, wordId))
-      .get();
-    if (!card) {
-      const empty = createEmptyCard(now);
-      db.insert(schema.cards)
-        .values({
-          wordId,
-          state: stateName(empty.state),
-          due: empty.due.getTime(),
-          stability: empty.stability,
-          difficulty: empty.difficulty,
-          learningSteps: empty.learning_steps,
-          elapsedDays: empty.elapsed_days,
-          scheduledDays: empty.scheduled_days,
-          reps: empty.reps,
-          lapses: empty.lapses,
-          lastReview: null,
-        })
-        .run();
-      cardsAdded++;
-    }
+    const { wordId, added } = upsertWord(db, entry);
+    if (added) wordsAdded++;
+    if (ensureCard(db, wordId, now)) cardsAdded++;
   }
+  assert(
+    wordsAdded <= entries.length && cardsAdded <= entries.length,
+    `seeding adds at most one word and one card per entry: ${wordsAdded} words + ${cardsAdded} cards of ${entries.length} entries`,
+  );
   return { wordsAdded, cardsAdded };
 }

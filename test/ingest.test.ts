@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { extractEntry } from '../src/ingest/wiktextract.js';
 import { buildDeck } from '../src/ingest/build-deck.js';
 
@@ -103,28 +101,22 @@ test('plain entry for adjectives, null without English gloss', () => {
 });
 
 test('buildDeck orders A2 before B1 and skips unusable headwords', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ingest-'));
-  const list = join(dir, 'list.json');
-  const dump = join(dir, 'dump.jsonl.gz');
-  writeFileSync(
-    list,
-    JSON.stringify([
-      { word: 'haus', rate: 1, level: 'B1', rank: 9 },
-      { word: 'arbeiten', rate: 2, level: 'A2', rank: 1 },
-      { word: 'schnell', rate: 3, level: 'A2', rank: 2 },
-      { word: 'gibtp nicht', rate: 4, level: 'A2', rank: 3 },
-    ]),
-  );
+  const listContents = JSON.stringify([
+    { word: 'haus', rate: 1, level: 'B1', rank: 9 },
+    { word: 'arbeiten', rate: 2, level: 'A2', rank: 1 },
+    { word: 'schnell', rate: 3, level: 'A2', rank: 2 },
+    { word: 'gibtp nicht', rate: 4, level: 'A2', rank: 3 },
+  ]);
   const lines = [
     JSON.stringify({ ...nounEntry, word: 'Haus' }),
     JSON.stringify(verbEntry),
     JSON.stringify({ word: 'schnell', lang_code: 'de', pos: 'adj', translations: [{ lang_code: 'en', word: 'fast' }] }),
     JSON.stringify({ word: 'gibtp nicht', lang_code: 'de', pos: 'verb', translations: [] }),
   ].join('\n');
-  writeFileSync(dump, gzipSync(lines + '\n'));
-  const { entries, stats } = await buildDeck(dump, list);
+  // buildDeck takes the dump as a stream and the list as contents, so the
+  // test feeds both in memory — no file system involved.
+  const { entries, stats } = await buildDeck(Readable.from([gzipSync(lines + '\n')]), listContents);
   assert.deepEqual(entries.map((e) => e.lemma), ['arbeiten', 'schnell', 'Haus']);
   assert.deepEqual(stats.byKind, { noun: 1, verb: 1, plain: 1 });
   assert.deepEqual(stats.skipped, ['gibtp nicht']);
-  rmSync(dir, { recursive: true, force: true });
 });

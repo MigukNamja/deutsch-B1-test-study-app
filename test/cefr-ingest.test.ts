@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseWordlist, selectIngestList, loadIngestList } from '../src/ingest/cefr.js';
+
+// The fetched wordlist lives outside version control; a fresh clone has no
+// data yet, so the real-data test below skips until scripts/fetch-data.sh
+// has run. The read happens once, at module scope, as fixture setup.
+const REAL_WORDLIST = 'tmp/data-src/german_cefr_wordlist.json';
+const realWordlist = existsSync(REAL_WORDLIST) ? readFileSync(REAL_WORDLIST, 'utf8') : null;
 
 const FIXTURE = JSON.stringify([
   { word: 'haus', rate: 10, level: 'B1', rank: 5 },
@@ -28,13 +34,12 @@ test('select honours custom level order', () => {
   assert.deepEqual(sel.map((e) => e.word), ['kaputt', 'haus', 'arbeiten', 'wohl']);
 });
 
-test('real wordlist on disk loads and orders', (t) => {
-  const path = 'tmp/data-src/german_cefr_wordlist.json';
-  if (!existsSync(path)) {
+test('real wordlist loads and orders', (t) => {
+  if (realWordlist === null) {
     t.skip('data not fetched yet');
     return;
   }
-  const sel = loadIngestList(path);
+  const sel = loadIngestList(realWordlist);
   assert.ok(sel.length > 3000, `expected A2+B1 headwords, got ${sel.length}`);
   assert.equal(sel[0].level, 'A2');
   const firstB1 = sel.findIndex((e) => e.level === 'B1');

@@ -1,7 +1,7 @@
 // CLI: build the CEFR-ordered deck from tmp/data-src and optionally seed it.
 //   node --import tsx src/ingest/cli.ts            dry run: stats + tmp/deck-cefr.json
 //   node --import tsx src/ingest/cli.ts --seed     also seed into data/deck.sqlite
-import { writeFileSync } from 'node:fs';
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { buildDeck } from './build-deck.js';
 import { assertDeckValid } from '../shared/validate.js';
 import { openDb, DEFAULT_DB_PATH } from '../server/db.js';
@@ -12,7 +12,7 @@ const levels = args.includes('--levels') ? args[args.indexOf('--levels') + 1].sp
 const dump = 'tmp/data-src/raw-wiktextract-data.jsonl.gz';
 const list = 'tmp/data-src/german_cefr_wordlist.json';
 
-const { entries, stats } = await buildDeck(dump, list, levels);
+const { entries, stats } = await buildDeck(createReadStream(dump), readFileSync(list, 'utf8'), levels);
 assertDeckValid(entries);
 writeFileSync('tmp/deck-cefr.json', JSON.stringify(entries, null, 1));
 console.log(
