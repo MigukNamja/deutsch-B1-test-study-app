@@ -91,6 +91,17 @@ button.primary {
 .answer-main { font-size: 1.6rem; margin: 0 0 1rem; }
 .answer-detail { color: var(--muted); font-size: 0.95rem; margin: 0.3rem 0; cursor: help; }
 .answer-detail p { margin: 0.3rem 0; }
+.answer-rule { color: var(--text); }
+.answer-heading {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0.9rem 0 0.25rem;
+}
+.answer-examples { margin: 0.2rem 0; padding-left: 1.3rem; text-align: left; }
+.answer-examples li { margin: 0.4rem 0; }
 
 .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
 .grades button { padding: 0.9rem 0.4rem; font-weight: 600; }
