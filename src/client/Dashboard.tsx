@@ -1,4 +1,5 @@
 import { trpc } from './api.js';
+import { MixPicker } from './MixPicker.js';
 
 export function Dashboard({ onStart }: { onStart: () => void }) {
   const summary = trpc.summary.useQuery();
@@ -18,6 +19,8 @@ export function Dashboard({ onStart }: { onStart: () => void }) {
         <Stat label="Gelernt" hint="in long-term review" value={s.review} />
         <Stat label="Heute reviews" hint="reviews completed today" value={s.reviewsToday} />
       </section>
+
+      <MixPicker />
 
       {s.due > 0 ? (
         <button className="primary" onClick={onStart} title="Start reviewing the due cards">
