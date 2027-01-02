@@ -18,3 +18,12 @@ tasks, Claude Code, Cursor, or anything else that reads this file.
 
 Cez tasks already run this way automatically — each gets an isolated worktree
 on a `cez/<id>` branch. This file is the rule for every other session.
+
+## Study app — starting it
+
+When asked to start, launch, run, restart, or check the Deutsch B1 study app,
+you MUST read `.agents/skills/start-app/SKILL.md` and follow it exactly — do
+not improvise your own launch (e.g. plain `nohup npm start` in the worktree):
+the app has to survive past the task, and only the skill's launch command does.
+Run it from the main checkout `/repos/deutsch-B1-test-study-app` (it has
+`node_modules` and the seeded DB), never from a task worktree.
