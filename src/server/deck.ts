@@ -6,6 +6,7 @@ import type { CardInput, Grade } from 'ts-fsrs';
 import * as schema from './schema.js';
 import type { WordEntry } from '../seed/words.js';
 import { assertDeckValid } from '../shared/validate.js';
+import { interleave, DEFAULT_MIX, MIX_SHARE, type MixPreset } from './mix.js';
 
 type Db = BetterSQLite3Database<typeof schema>;
 
@@ -91,13 +92,22 @@ const dueOrder = sql`case
   when ${schema.cards.state} = 'Review' then 1
   else 2 end`;
 
-// Grammar cards get first claim on the daily new-card cap so the user's
-// weakest area is drilled while the deck is still young.
-const grammarFirst = sql`case when ${schema.words.pos} = 'grammar' then 0 else 1 end`;
-
-export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT) {
+// The session queue is the due cards in mix order. The grammar:vocabulary
+// preset throttles fresh-card intake (grammar new cards never exceed
+// ceil(newLimit * share) of the daily cap, topping up only when vocabulary
+// new cards run out), and the queue is then ordered by even spread with a
+// hard run cap so dense cards are sprinkled, never stacked (see mix.ts).
+// (This replaces the old grammar-first ordering, which opened every
+// session with a block of dense grammar cards.)
+export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT, mix: MixPreset = DEFAULT_MIX) {
   assert(now instanceof Date && !Number.isNaN(now.getTime()), `dueCards asks at a real moment, got ${String(now)}`);
+  assert(
+    Number.isInteger(newLimit) && newLimit >= 0,
+    `dueCards caps new cards at a non-negative integer, got ${String(newLimit)}`,
+  );
   const nowMs = now.getTime();
+  const share = MIX_SHARE[mix];
+  assert(share !== undefined && share > 0 && share < 1, `dueCards mixes at a known preset's share, got ${String(mix)}`);
   const select = db
     .select({ card: schema.cards, word: schema.words })
     .from(schema.cards)
@@ -106,13 +116,29 @@ export function dueCards(db: Db, now: Date, newLimit: number = DAILY_NEW_LIMIT) 
     .where(sql`(${schema.cards.state} <> 'New' AND ${schema.cards.due} <= ${nowMs})`)
     .orderBy(dueOrder, schema.cards.due)
     .all();
-  const fresh = select
+  const freshAll = select
     .where(sql`${schema.cards.state} = 'New'`)
-    .orderBy(grammarFirst, schema.words.id)
-    .limit(newLimit)
+    .orderBy(schema.words.id)
     .all();
-  assert(fresh.length <= newLimit, `the fresh pick respects the daily new-card cap: ${fresh.length} of ${newLimit}`);
-  return [...recycled, ...fresh];
+  const isGrammar = (row: { word: { pos: string } }) => row.word.pos === 'grammar';
+  const grammarFresh = freshAll.filter(isGrammar);
+  const vocabFresh = freshAll.filter((row) => !isGrammar(row));
+  const grammarQuota = Math.min(grammarFresh.length, Math.ceil(newLimit * share));
+  let grammarPicked = grammarFresh.slice(0, grammarQuota);
+  const vocabPicked = vocabFresh.slice(0, newLimit - grammarPicked.length);
+  const topUp = newLimit - grammarPicked.length - vocabPicked.length;
+  if (topUp > 0) {
+    grammarPicked = [...grammarPicked, ...grammarFresh.slice(grammarQuota, grammarQuota + topUp)];
+  }
+  assert(
+    grammarPicked.length + vocabPicked.length <= newLimit,
+    `the fresh pick respects the daily new-card cap: ${grammarPicked.length + vocabPicked.length} of ${newLimit}`,
+  );
+  const queue = [...recycled, ...grammarPicked, ...vocabPicked];
+  return interleave(
+    queue.filter(isGrammar),
+    queue.filter((row) => !isGrammar(row)),
+  );
 }
 
 export function nextDueAt(db: Db, now: Date): number | null {

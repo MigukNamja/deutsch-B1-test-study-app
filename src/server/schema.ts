@@ -42,6 +42,12 @@ export const reviewLog = sqliteTable(
   (t) => [index('review_log_card_idx').on(t.cardId)],
 );
 
+// Single-row-per-key store for user preferences (e.g. the grammar mix).
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});
+
 export type Word = typeof words.$inferSelect;
 export type Card = typeof cards.$inferSelect;
 export type ReviewLogRow = typeof reviewLog.$inferSelect;

@@ -109,3 +109,24 @@ test('static client bundle is served, unknown paths 404', async () => {
   const missing = await app.request('/nope.js');
   assert.equal(missing.status, 404);
 });
+
+test('settings.get/set control the grammar mix over the wire', async () => {
+  const initial = await trpc.settings.get.query();
+  assert.equal(initial.grammarMix, 'weniger', 'the default mix is the 1:10 preset');
+
+  const updated = await trpc.settings.set.mutate({ grammarMix: 'sehrWenig' });
+  assert.equal(updated.grammarMix, 'sehrWenig');
+  const again = await trpc.settings.get.query();
+  assert.equal(again.grammarMix, 'sehrWenig', 'the choice persists');
+
+  // The due queue respects the stored mix: at 1:20 a 15-card fresh queue
+  // carries at most one grammar card.
+  const due = await trpc.due.query();
+  const grammarCount = due.cards.filter((c) => c.word.pos === 'grammar').length;
+  assert.ok(grammarCount <= 1, `grammar cards in the queue: ${grammarCount}`);
+
+  await assert.rejects(
+    trpc.settings.set.mutate({ grammarMix: 'Bogus' } as unknown as { grammarMix: 'normal' }),
+    (err: unknown) => err instanceof TRPCClientError,
+  );
+});
