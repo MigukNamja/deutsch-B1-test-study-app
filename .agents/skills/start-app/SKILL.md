@@ -6,12 +6,13 @@ description: Start (or verify) the Deutsch B1 study app inside this sandbox so t
 # start-app
 
 Runs **inside the sandbox** (the cezar cockpit agent container). The app itself
-runs here; only the final port-forward step happens on the Mac host, which the
-sandbox cannot reach — report the command to the user instead (step 5).
+runs here; the Mac-side port-forward is maintained automatically on the host
+(step 5), so once the health check passes the user can just open
+http://localhost:3000.
 
-The repo root is the directory containing `package.json` — from this skill
-directory that is `../../..`. `cd` there first; all paths below are relative
-to it.
+Run from the **main checkout** `/repos/deutsch-B1-test-study-app` — it already
+has `node_modules` and the seeded `data/deck.sqlite`. A task worktree may have
+neither; don't `npm install` in a worktree when the main checkout is ready.
 
 ## 1. Check whether it is already running
 
@@ -35,19 +36,25 @@ afterwards, see the "Native module note" in `README.md`.
 ## 3. Start the server detached
 
 `npm start` = `vite build` (client → `dist/client`) then the Hono/tRPC server
-on `PORT` (default 3000). It must outlive your shell, so launch it with
-`nohup … &` and record the PID:
+on `PORT` (default 3000). It must outlive **both** your shell and the task
+session: the cockpit arms a SIGTERM→SIGKILL watchdog on the agent process when
+a task ends, and a plain `nohup npm start &` shares the agent's process group
+(non-interactive shells have no job control), so it gets killed with the
+session. `setsid` gives the app its own session, immune to that cleanup. The
+inner shell writes its own PID so the pidfile is correct whether or not
+`setsid` had to fork:
 
 ```bash
-PORT=3000 nohup npm start >/tmp/delearn-app.log 2>&1 </dev/null &
-echo $! > /tmp/delearn-app.pid
+PORT=3000 setsid sh -c 'echo $$ > /tmp/delearn-app.pid; exec npm start' \
+  >/tmp/delearn-app.log 2>&1 </dev/null &
 ```
 
-To stop it later, kill exactly that PID — never a broad `pkill -f` pattern,
-which can match your own shell or the cockpit processes:
+To stop it later, kill the whole process group (the pidfile holds the session
+leader) — never a broad `pkill -f` pattern, which can match your own shell or
+the cockpit processes:
 
 ```bash
-kill "$(cat /tmp/delearn-app.pid)" 2>/dev/null
+kill -- -"$(cat /tmp/delearn-app.pid)" 2>/dev/null
 ```
 
 ## 4. Wait for health (up to ~60 s)
@@ -64,24 +71,29 @@ Still failing? Show the tail of `/tmp/delearn-app.log` and diagnose from there
 
 ## 5. Report to the user (Mac side)
 
-The sandbox cannot open a port on the Mac: the cockpit proxy only publishes the
-cockpit port, and the Mac runs no sshd. The user must run the tunnel script on
-the Mac host themselves:
+The Mac side is **automatic** — no user command needed. A launchd agent on the
+Mac host (`com.delearn.fwd-sync`, script
+`~/.cezar/repos/deutsch-B1-test-study-app/.agents/skills/start-app/scripts/fwd-sync.sh`) runs every 15
+seconds and keeps a `delearn-fwd` socat container wired to the live sandbox:
+Mac `localhost:3000` → this container's IP :3000. Each sandbox launch creates a
+fresh docker network, so the script re-pins the forwarder whenever the sandbox
+changes; it no-ops when no sandbox is running.
 
-```bash
-bash ~/.cezar/repos/deutsch-B1-test-study-app/.scratch/tunnel-up.sh
-```
-
-It forwards Mac `localhost:3000` → this container's IP (default `172.18.0.3`)
-:3000 over the Colima VM's ssh, and prints `OK` only once the Mac can fetch
-`/health`. Then the user opens http://localhost:3000 (or the cockpit Preview
-tab → "The tunnel is open — show it here").
+So once step 4 passes, tell the user to open http://localhost:3000.
 
 Tell the user:
 
 - App status (started now / already running), DB path (`data/deck.sqlite`),
   log file (`/tmp/delearn-app.log`).
-- The tunnel command above, verbatim.
-- If they report the tunnel failed: the container IP may have changed since
-  the script's `APP_IP` default. Run `hostname -i` here and tell them to retry
-  with `APP_IP=<printed-ip> bash ~/.cezar/repos/deutsch-B1-test-study-app/.scratch/tunnel-up.sh`.
+
+Fallback (only if the user reports localhost:3000 unreachable *after* the
+health check passed here — e.g. the launchd agent was unloaded): have them run
+once on the Mac:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.delearn.fwd-sync.plist
+```
+
+Older ssh-tunnel approach (`~/.cezar/repos/deutsch-B1-test-study-app/.scratch/tunnel-up.sh`,
+run manually on the Mac) is superseded; use it only if the socat path is broken
+and the launchd agent can't be restored.
