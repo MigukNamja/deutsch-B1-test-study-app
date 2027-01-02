@@ -121,13 +121,18 @@ function Prompt({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-d
       return (
         <span className="prompt-de">
           {w.lemma}
-          <span className="prompt-sub" title="recall the rule, then flip">
-            Formel + Beispiel (recall, then flip)
+          <span className="prompt-sub" title="what this card expects from you">
+            Deine Aufgabe: Regel + 1 Beispielsatz aus dem Kopf — dann umdrehen und vergleichen.{' '}
+            <span className="muted">(Your task: recall the rule and one example sentence, then flip.)</span>
           </span>
         </span>
       );
     const sub =
-      f.kind === 'cloze' ? f.cue ?? '' : f.kind === 'error' ? 'Finde den Fehler (find the mistake)' : `→ ${f.target}`;
+      f.kind === 'cloze'
+        ? `${f.cue ? `${f.cue} — ` : ''}Setz die richtige Form ein (fill the gap with the correct form)`
+        : f.kind === 'error'
+          ? 'Finde den Fehler und korrigiere den Satz (find the mistake and fix the sentence)'
+          : `Schreib den Satz um → ${f.target} (rewrite the sentence in the ${f.target} form)`;
     return (
       <span className="prompt-sentence">
         {f.sentence}
@@ -137,9 +142,23 @@ function Prompt({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-d
   }
   if (direction === 'de-en') {
     const de = w.pos === 'noun' ? `${w.article} ${w.lemma}` : w.lemma;
-    return <span className="prompt-de">{de}</span>;
+    return (
+      <span className="prompt-de">
+        {de}
+        <span className="prompt-sub" title="what this card expects from you">
+          Was bedeutet das? <span className="muted">(What does it mean?)</span>
+        </span>
+      </span>
+    );
   }
-  return <span className="prompt-en">{w.translation}</span>;
+  return (
+    <span className="prompt-en">
+      {w.translation}
+      <span className="prompt-sub" title="what this card expects from you">
+        Wie sagt man das auf Deutsch? <span className="muted">(How do you say that in German?)</span>
+      </span>
+    </span>
+  );
 }
 
 function Answer({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-de' }) {
@@ -155,12 +174,19 @@ function Answer({ card, direction }: { card: DueCard; direction: 'de-en' | 'en-d
         </p>
         {f && f.kind === 'formula' ? (
           <div className="answer-detail">
-            <p title="the rule"><b>{f.rule}</b></p>
-            {f.explanation && <p title="what this means">{f.explanation}</p>}
-            <p title="example">{f.example}</p>
-            {f.examples?.map((ex) => (
-              <p key={ex} title="example">{ex}</p>
-            ))}
+            <p className="answer-rule" title="the rule"><b>Regel: {f.rule}</b></p>
+            {f.explanation && (
+              <>
+                <p className="answer-heading">Was das bedeutet (what it means)</p>
+                <p title="plain-language explanation">{f.explanation}</p>
+              </>
+            )}
+            <p className="answer-heading">Beispiele (examples)</p>
+            <ol className="answer-examples">
+              {[f.example, ...(f.examples ?? [])].map((ex) => (
+                <li key={ex} title="example with translation">{ex}</li>
+              ))}
+            </ol>
           </div>
         ) : (
           f && (
